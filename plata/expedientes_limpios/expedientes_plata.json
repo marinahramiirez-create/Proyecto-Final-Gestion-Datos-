@@ -1,0 +1,14 @@
+[
+  {
+    "id_expediente": "VJ-PLATA-001",
+    "vuelo": "Vuelo asociado a lote CORD / AEMET",
+    "tipo_reclamacion": "Retraso/Cancelación EU261",
+    "importe_solicitado_eur": 250.0,
+    "confianza_ia": 0.85,
+    "clima_ambiguo": true,
+    "resumen_ia": "Lote procesado en Plata. Detectadas condiciones meteorológicas sensibles/ambiguas en AEMET. Muestra: [{\"id\":1,\"archivo_imagen\":\"recibo_1.jpg\",\"ground_truth\":\"{\\\"gt_parse\\\": {\\\"menu\\\": [{\\\"nm\\\": \\\"Nasi Campur Bali\\\", \\\"cnt\\\": \\\"1 x\\\", \\\"price...",
+    "articulo_eu261": "Art. 5 y Art. 7 Reglamento (CE) 261/2004",
+    "dni": "12345678Z",
+    "iban": "ES7621000418450200051332"
+  }
+]
