@@ -22,6 +22,34 @@ LIMITE_GASTOS_DOBLE_CONTROL = 300.0  # gastos (no compensación) > 300 € -> do
 LIMITE_MONTREAL_DEG = 1519
 EUR_POR_DEG = 1.25  # supuesto: tipo de cambio orientativo, actualizar antes de usar
 
+# Textos de las alertas que devuelve la IA (en lenguaje normal para el tramitador)
+TEXTO_ALERTA_IA = {
+    "posible_manipulacion": "Posible manipulación: el relato contiene órdenes dirigidas a la IA",
+    "discrepancia_retraso": "El pasajero declara un retraso distinto del que registra la aerolínea",
+    "posible_circunstancia_extraordinaria": "La causa podría ser una circunstancia extraordinaria (art. 5.3)",
+    "dato_de_salud_art9_rgpd": "Contiene un dato de salud (art. 9 del RGPD): solo lo ve quien tramita",
+    "respuestas_inconsistentes": "Las respuestas de la IA no coinciden entre sí",
+    "salida_ia_no_valida": "La respuesta de la IA no tiene el formato correcto",
+}
+
+
+def eur(valor: float) -> str:
+  """1234.5 -> '1.234,50 €' (formato español)."""
+  texto = f"{valor:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+  return f"{texto} €"
+
+
+def horas(valor: Optional[float]) -> str:
+  """3.5 -> '3,5 h' · 2.0 -> '2 h'."""
+  return f"{(valor or 0):g}".replace(".", ",") + " h"
+
+
+def texto_alerta_ia(codigo: str) -> str:
+  if codigo.startswith("dato_sin_evidencia"):
+    return "La IA no ha podido citar de dónde saca un dato del relato, así que no se usa"
+  return TEXTO_ALERTA_IA.get(codigo, f"Alerta de la IA: {codigo}")
+
+
 # Cuantías posibles del art. 7 (y su mitad si hay reducción del art. 7.2)
 CUANTIAS_VALIDAS_CE261 = {0, 125, 200, 250, 300, 400, 600}
 
@@ -197,7 +225,7 @@ def evaluar_alertas(
     gastos = exp.importe_solicitado_eur
   if gastos > LIMITE_GASTOS_DOBLE_CONTROL:
     alertas.append(
-        f"Gastos superiores a 300 € ({gastos:.2f} €): doble comprobación de"
+        f"Gastos superiores a 300 € ({eur(gastos)}): doble comprobación de"
         " factura."
     )
   for g in exp.gastos:
@@ -228,14 +256,14 @@ def evaluar_alertas(
     )
     if cuantia == 0 and not exp.cancelado:
       alertas.append(
-          f"Retraso de {exp.retraso_llegada_h} h según el sistema (< 3 h): sin"
+          f"Retraso de {horas(exp.retraso_llegada_h)} según el sistema (< 3 h): sin"
           " compensación del art. 7, solo asistencia."
       )
     solicitado_sin_gastos = exp.importe_solicitado_eur - gastos
     if solicitado_sin_gastos > cuantia + 0.01:
       alertas.append(
-          f"Se reclaman {exp.importe_solicitado_eur:.2f} € y la regla del art. 7"
-          f" da {cuantia} € de compensación + {gastos:.2f} € de gastos."
+          f"Se reclaman {eur(exp.importe_solicitado_eur)} y la regla del art. 7"
+          f" da {eur(cuantia)} de compensación + {eur(gastos)} de gastos."
       )
 
   if exp.tipo_reclamacion == TIPO_EQUIPAJE:
@@ -248,12 +276,12 @@ def evaluar_alertas(
       )
     if exp.importe_solicitado_eur > tope_montreal_eur():
       alertas.append(
-          f"Supera el tope del Convenio de Montreal ({tope_montreal_eur():.2f} €"
+          f"Supera el tope del Convenio de Montreal ({eur(tope_montreal_eur())}"
           " aprox.): la propuesta se limita al tope."
       )
 
   for alerta in exp.alertas_ia:
-    alertas.append(f"Alerta de la IA: {alerta}. Revisión humana obligatoria.")
+    alertas.append(f"{texto_alerta_ia(alerta)}. Revisión humana obligatoria.")
 
   if todos:
     for motivo in detectar_duplicados(todos).get(exp.id_expediente, []):

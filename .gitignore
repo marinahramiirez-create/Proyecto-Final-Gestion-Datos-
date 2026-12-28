@@ -1,2 +1,6 @@
 __pycache__/
 *.pyc
+# Expedientes que llegan en directo durante la demo (se regeneran)
+bronce/expedientes_entrantes/
+plata/expedientes_limpios/expedientes_entrantes.json
+app/config_formulario_qr.txt

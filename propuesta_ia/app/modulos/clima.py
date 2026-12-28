@@ -29,21 +29,26 @@ PRECIPITACION_MAX_MM = 10.0  # 'prec' en mm en la hora
 NIEVE_MIN_CM = 0.1         # 'nieve': cualquier espesor
 
 
+def _n(valor: float) -> str:
+  """0.4 -> '0,4' · 17.0 -> '17' (formato español)."""
+  return f"{valor:g}".replace(".", ",")
+
+
 def motivos_meteo(obs: Dict) -> List[str]:
   """Lista de motivos por los que la observación es dudosa (vacía si no lo es)."""
   motivos = []
   vis = obs.get("vis")
   if vis is not None and vis < VISIBILIDAD_MIN_KM:
-    motivos.append(f"visibilidad {vis} km (< {VISIBILIDAD_MIN_KM} km)")
+    motivos.append(f"visibilidad {_n(vis)} km (< {_n(VISIBILIDAD_MIN_KM)} km)")
   vmax = obs.get("vmax")
   if vmax is not None and vmax > RACHA_MAX_MS:
-    motivos.append(f"racha de viento {vmax} m/s (> {RACHA_MAX_MS} m/s)")
+    motivos.append(f"racha de viento {_n(vmax)} m/s (> {_n(RACHA_MAX_MS)} m/s)")
   prec = obs.get("prec")
   if prec is not None and prec > PRECIPITACION_MAX_MM:
-    motivos.append(f"precipitación {prec} mm (> {PRECIPITACION_MAX_MM} mm)")
+    motivos.append(f"precipitación {_n(prec)} mm (> {_n(PRECIPITACION_MAX_MM)} mm)")
   nieve = obs.get("nieve")
   if nieve is not None and nieve >= NIEVE_MIN_CM:
-    motivos.append(f"nieve {nieve} cm")
+    motivos.append(f"nieve {_n(nieve)} cm")
   return motivos
 
 

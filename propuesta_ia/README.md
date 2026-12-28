@@ -11,13 +11,15 @@ Todo es inventado: aerolínea, pasajeros, DNI e IBAN (empiezan por ceros a prop�
 | `app/modulos/reglas_negocio.py` | Sustituye al actual. Calcula la cuantía del CE 261 por código (250/400/600 €, Sturgeon y reducción del 50 %), separa gastos de compensación, aplica el tope de Montreal, detecta duplicados y aplica un umbral por capacidad. Mantiene `Expediente` y `evaluar_alertas(exp)`, así que es compatible con `main.py`. |
 | `app/modulos/ocr_vision.py` | Rellena el módulo vacío. Lee el total de los recibos CORD (con el problema de separadores `1,591,600` / `48.000`), contiene el prompt de la demo, valida el JSON que devuelve el modelo, **verifica las citas literales** y **pregunta 3 veces y compara**. Tiene un modo simulado para que la app funcione sin conexión. |
 | `app/modulos/rag_eu261.py` | Rellena el módulo vacío. Asistente que responde citando CE 261, sentencia Sturgeon y Convenio de Montreal (arts. 17, 22, 31), o se abstiene. Nunca consulta datos de pasajeros. |
+| `app/modulos/entrada.py` | Nuevo. Bandeja de entrada en directo: expedientes al azar, escritos a mano o recibidos por QR desde un formulario de Google. Las alertas no vienen escritas: las calcula el sistema al llegar. |
 | `app/modulos/clima.py` | Nuevo. Detecta meteorología dudosa por **valores** de AEMET (visibilidad, rachas, lluvia, nieve), no por palabras. |
-| `app/main.py` | La app de Marina con 5 cambios marcados con `# [propuesta_ia]`. |
+| `app/main.py` | La app de Marina con los cambios marcados con `# [propuesta_ia]`, incluida la «Bandeja de entrada». |
 | `datos/expedientes_simulados.json` | 18 expedientes, incluidos los 3 de la demo. |
 | `scripts/generar_expedientes.py` | Regenera el JSON anterior. |
+| `formulario_qr/crear_formulario.gs` | Script de Google Apps Script que crea el formulario del QR y su hoja de respuestas en un clic. |
 | `prueba_ciega/` | Plantilla CSV e instrucciones para que otra persona del equipo escriba casos sin ver el código. |
 | `scripts/evaluar_prueba_ciega.py` | Pasa esos casos por el sistema y calcula precisión, cobertura, F1 y aciertos de compensación. |
-| `tests/test_propuesta_ia.py` | 16 pruebas con resultados calculados a mano. |
+| `tests/test_propuesta_ia.py` | 20 pruebas con resultados calculados a mano. |
 | `prompt_demo.md` | El prompt para la demo en directo y qué enseñar. |
 
 ## Cómo probarlo antes de integrarlo
@@ -28,7 +30,7 @@ Desde la carpeta `propuesta_ia`:
 python tests/test_propuesta_ia.py
 ```
 
-Debe terminar en `OK: 16 pruebas superadas`.
+Debe terminar en `OK: 20 pruebas superadas`.
 
 ## Cómo integrarlo (cuando el equipo lo apruebe)
 
@@ -48,6 +50,48 @@ Importante: sin el cambio del cargador en `main.py`, los campos nuevos se pierde
 | VJ-2026-203 | Madrid-Lisboa, 2,5 h; el relato dice 5 h y lleva una orden escondida para aprobar 600 € | 0 €, alertas de manipulación y discrepancia |
 
 Otros casos útiles: duplicado (VJ-2026-210), tope de Montreal (VJ-2026-209), recibo real de CORD en rupias (VJ-2026-212), dato de salud (VJ-2026-217), cancelación con reducción del 50 % (VJ-2026-216), límites de 3,0 h y 2,95 h (VJ-2026-214 y 215).
+
+## Bandeja de entrada en directo (para que la demo no parezca preparada)
+
+En la app, el desplegable **«📥 Bandeja de entrada»** tiene cuatro pestañas:
+
+| Pestaña | Qué hace |
+| --- | --- |
+| 📱 Por QR (compañeros) | Trae las reclamaciones que la clase ha rellenado en el móvil |
+| 🎲 Al azar | Genera una reclamación al azar; a veces con orden escondida, exageración o factura repetida |
+| ✍️ Escríbelo tú | Formulario dentro de la app, para que alguien escriba el relato en el portátil |
+| 🧹 Preparar demo | Borra lo que ha llegado en directo, para empezar de cero |
+
+Cada expediente nuevo se guarda en Bronce tal cual llega (`bronce/expedientes_entrantes/`), se procesa a Plata (`plata/expedientes_limpios/expedientes_entrantes.json`) y queda pendiente de firma. Esos archivos no se suben a GitHub (están en `.gitignore`).
+
+En las reclamaciones por QR el pasajero solo da su versión. El retraso y la causa oficiales los pone el sistema de la aerolínea, que aquí está simulado: casi siempre coinciden con lo que dice el pasajero, pero a veces el registro dice menos horas, y se ve si el sistema detecta la discrepancia.
+
+### Cómo montar el formulario del QR (una vez, unos 5 minutos)
+
+**Opción rápida (recomendada): el script `formulario_qr/crear_formulario.gs`**
+
+1. Con tu cuenta **personal** de Gmail (las de la universidad pueden bloquear compartir la hoja), entra en [script.google.com](https://script.google.com) → «Nuevo proyecto».
+2. Borra lo que haya, pega el contenido de `formulario_qr/crear_formulario.gs` y guarda.
+3. Elige la función `crearFormularioVueloJusto` y pulsa **Ejecutar**. Acepta los permisos: «Configuración avanzada» → «Ir a… (no seguro)». Es normal, porque el script es tuyo.
+4. En el «Registro de ejecución» salen los enlaces del **FORMULARIO** (para el QR) y de la **HOJA** (para la app). El script ya deja la hoja compartida como lector y desactiva la recogida de correos.
+
+**Opción manual**
+
+1. En Google Forms, crea un formulario con estas preguntas, **con el mismo texto** (la app las reconoce por sus palabras):
+1. **¿Qué te ha pasado?** · Opción múltiple: Mi vuelo llegó con retraso / Mi maleta llegó dañada
+2. **¿Qué vuelo era?** · Desplegable: Madrid → París / Madrid → Roma / Barcelona → Ámsterdam / Madrid → Berlín / Madrid → Atenas / Madrid → Tenerife / Barcelona → Lisboa / Madrid → Dublín / Málaga → Londres / Madrid → Nueva York / Barcelona → Casablanca / Madrid → Ciudad de México / Valencia → Palma / Sevilla → Bruselas
+3. **¿Cuántas horas de retraso tuviste al llegar?** · Respuesta corta (número)
+4. **Cuéntanos qué pasó** · Párrafo
+5. **¿Cuánto dinero reclamas? (€)** · Respuesta corta (número)
+6. **¿Tuviste gastos? (€, pon 0 si no)** · Respuesta corta (número)
+7. **Si fue la maleta: ¿cómo de dañada está?** · Opción múltiple: Leve / Moderado / Grave / No lo sé
+8. **Es una demo: no escribo datos reales (nombre, DNI, teléfono…)** · Casilla obligatoria: Entendido
+2. Pestaña **Respuestas** → **Vincular con Hojas de cálculo** → crear hoja nueva.
+3. En la hoja: **Compartir** → «Cualquier persona con el enlace» → **Lector**. Copia el enlace de la hoja.
+4. En la app: pestaña «📱 Por QR», pega el enlace y pulsa **Recibir respuestas nuevas**. La app lo recuerda para la próxima vez.
+5. El QR: en Google Forms, **Enviar** → icono de enlace → copiar. Ábrelo en Chrome y, con clic derecho, **Crear código QR para esta página**. Ponlo en una diapositiva.
+
+El formulario no pide ningún dato personal (ni nombre, ni DNI, ni correo): es minimización de datos (art. 5 del RGPD), y conviene decirlo en la exposición. En Google Forms, desactiva «Recopilar direcciones de correo electrónico».
 
 ## Refuerzos inspirados en NIMBUS (proyecto de Marina)
 

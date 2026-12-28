@@ -15,6 +15,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "app"))
 
 from modulos.clima import clima_ambiguo  # noqa: E402
+from modulos.reglas_negocio import horas  # noqa: E402
 
 LETRAS_DNI = "TRWAGMYFPDXBNJZSQVHLCKE"
 
@@ -138,7 +139,7 @@ def construir(caso: dict, n: int) -> dict:
     resumen = f"Reclamación de equipaje: daño '{caso['dano']}' según la foto. {nota_clima}"
   else:
     resumen = (
-        f"{'Cancelación' if caso.get('cancelado') else 'Retraso'} de {caso['retraso']} h a la llegada "
+        f"{'Cancelación' if caso.get('cancelado') else 'Retraso'} de {horas(caso['retraso'])} a la llegada "
         f"según el sistema. Causa registrada: {caso['causa']}. {nota_clima}"
     )
   return {
