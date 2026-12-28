@@ -1,0 +1,3 @@
+﻿id;tipo_reclamacion;vuelo;origen;destino;distancia_km;intracomunitario;retraso_llegada_h;cancelado;reubicado;causa_sistema;visibilidad_km;racha_viento_ms;relato;importe_solicitado_eur;gasto_concepto;gasto_importe_eur;gasto_moneda;n_factura;pnr;dano_equipaje;confianza_foto;ESPERADO_compensacion_eur;ESPERADO_va_a_revision;ESPERADO_motivo
+EJEMPLO-1;Retraso/Cancelación EU261;HZ9000;MAD;FRA;1420;si;3,5;no;no;avería técnica;;;Llegamos a Fráncfort con tres horas y media de retraso.;250;;;;;AAA111;;;250;no;Retraso > 3 h, < 1.500 km, sin nada raro
+EJEMPLO-2;Equipaje;HZ9001;BCN;AMS;1240;si;;no;no;;;;La maleta llegó abierta y faltaba el neceser.;120;Neceser nuevo;120;EUR;F-EJ-2;BBB222;leve;0,9;;no;Daño leve, gasto pequeño

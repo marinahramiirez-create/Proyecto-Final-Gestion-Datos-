@@ -6,14 +6,20 @@ from modulos.gobierno import (
     enmascarar_dato_sensible,
     registrar_firma_oro,
 )
-from modulos.reglas_negocio import Expediente, evaluar_alertas
+from modulos.reglas_negocio import (  # [propuesta_ia] funciones nuevas
+    Expediente,
+    evaluar_alertas,
+    expediente_desde_dict,
+    propuesta_pago,
+)
 import streamlit as st
 
 RAIZ_PROYECTO = Path(__file__).resolve().parent.parent
 CARPETA_ORO = RAIZ_PROYECTO / "oro" / "dictamenes_firmados"
 CARPETA_PLATA_EXP = RAIZ_PROYECTO / "plata" / "expedientes_limpios"
 RUTA_RESUMEN_PLATA = CARPETA_PLATA_EXP / "resumen_plata.json"
-RUTA_EXPEDIENTES_PLATA = CARPETA_PLATA_EXP / "expedientes_plata.json"
+# [propuesta_ia] 18 expedientes simulados (procesar_plata.py no los sobrescribe)
+RUTA_EXPEDIENTES_PLATA = CARPETA_PLATA_EXP / "expedientes_simulados.json"
 
 st.set_page_config(
     page_title="VueloJusto · Aerolíneas Horizonte S.A.", layout="wide"
@@ -24,21 +30,8 @@ def cargar_expedientes() -> list[Expediente]:
   if RUTA_EXPEDIENTES_PLATA.exists():
     datos = json.loads(RUTA_EXPEDIENTES_PLATA.read_text(encoding="utf-8"))
     if datos:
-      return [
-          Expediente(
-              id_expediente=item["id_expediente"],
-              vuelo=item["vuelo"],
-              tipo_reclamacion=item["tipo_reclamacion"],
-              importe_solicitado_eur=float(item["importe_solicitado_eur"]),
-              confianza_ia=float(item["confianza_ia"]),
-              clima_ambiguo=bool(item["clima_ambiguo"]),
-              resumen_ia=item["resumen_ia"],
-              articulo_eu261=item["articulo_eu261"],
-              dni_mascara=enmascarar_dato_sensible(item.get("dni", ""), 3),
-              iban_mascara=enmascarar_dato_sensible(item.get("iban", ""), 4),
-          )
-          for item in datos
-      ]
+      # [propuesta_ia] carga TODOS los campos (alertas de la IA, retraso, gastos...)
+      return [expediente_desde_dict(item, enmascarar_dato_sensible) for item in datos]
 
   return [
       Expediente(
@@ -120,7 +113,7 @@ seleccion = st.selectbox(
     format_func=lambda x: f"{x.id_expediente} · {x.vuelo} ({x.tipo_reclamacion})",
 )
 
-alertas = evaluar_alertas(seleccion)
+alertas = evaluar_alertas(seleccion, expedientes)  # [propuesta_ia] detecta duplicados
 
 col1, col2 = st.columns([1.2, 1])
 
@@ -135,6 +128,15 @@ with col1:
       f" (protegido):** `{seleccion.iban_mascara}`"
   )
   st.write(f"**Propuesta / Cita normativa:** {seleccion.articulo_eu261}")
+  # [propuesta_ia] cifra calculada por reglas fijas, nunca por la IA
+  pago = propuesta_pago(seleccion)
+  st.write(
+      f"**Propuesta de pago (reglas fijas):** {pago['compensacion_ce261_eur']} €"
+      f" de compensación + {pago['gastos_eur']:.2f} € de gastos ="
+      f" **{pago['total_propuesto_eur']:.2f} €**"
+  )
+  if pago["tope_montreal_eur"]:
+    st.caption(f"Tope del Convenio de Montreal: {pago['tope_montreal_eur']:.2f} € (aprox.)")
   st.write(f"**Resumen IA:** {seleccion.resumen_ia}")
 
 with col2:
